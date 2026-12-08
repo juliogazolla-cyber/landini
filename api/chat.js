@@ -2,14 +2,15 @@ import Anthropic from "@anthropic-ai/sdk";
 import { SYSTEM } from "./_prompt.js";
 
 // A chave fica só na variável de ambiente ANTHROPIC_API_KEY da Vercel.
-const client = new Anthropic();
+const API_KEY = process.env.ANTHROPIC_API_KEY || process.env.claude || process.env.CLAUDE;
+const client = new Anthropic({ apiKey: API_KEY });
 
 const MAX_MSGS = 40;
 const MAX_CHARS = 1000;
 
 export default async function handler(req, res) {
   if (req.method === "GET" && "check" in (req.query || {})) {
-    res.status(200).json({ key: Boolean(process.env.ANTHROPIC_API_KEY) });
+    res.status(200).json({ key: Boolean(API_KEY) });
     return;
   }
   if (req.method !== "POST") {
