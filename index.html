@@ -109,7 +109,7 @@ td.n{white-space:nowrap}
   <h1>SDR com IA para revendas Landini</h1>
   <p>Demonstração da StartMed-IA. Não é um canal oficial da Landini nem da Argo Tractors. Converse como se fosse um comprador no WhatsApp.</p>
  </div>
- <div class="engine"><span class="dot" id="engDot"></span><span id="engTxt">Motor: roteiro de qualificação</span></div>
+ <div class="engine"><span class="dot" id="engDot"></span><span id="engTxt">Ferramenta desenvolvida pela StartMed</span></div>
 </header>
 <nav class="tabs" role="tablist">
  <button role="tab" id="tabC" aria-selected="true">Conversa</button>
@@ -465,7 +465,7 @@ function renderBoard(){
  for(const b of document.querySelectorAll('.lc'))b.onclick=()=>{selected=b.dataset.id;renderCard();if(innerWidth<=860)setTab('crm');$('leadCard').scrollIntoView({block:'start'});};
 }
 function renderAll(){renderCard();renderBoard();}
-function setEngine(){const on=ai&&!aiOff;$('engTxt').textContent=on?'Motor: IA (Claude)':'Motor: roteiro de qualificação';$('engDot').style.background=on?'#9fd7a8':'#ffd27a';}
+function setEngine(){const on=ai&&!aiOff;$('engTxt').textContent='Ferramenta desenvolvida pela StartMed';$('engTxt').title='';$('engDot').style.background=on?'#9fd7a8':'#ffd27a';}
 function setTab(t){$('main').dataset.tab=t;$('tabC').setAttribute('aria-selected',t==='conversa');$('tabR').setAttribute('aria-selected',t==='crm');}
 
 async function send(text){
@@ -473,7 +473,7 @@ async function send(text){
  if(S.done){addMsg('sys','Este atendimento já foi passado ao vendedor. Toque em Nova conversa para simular outro lead.');return;}
  addMsg('out',text);busy=true;renderLog(true);
  let replies;const t0=Date.now();
- if(ai&&!aiOff){try{replies=await aiReply();if(ai.server)setEngine();}catch(e){replies=null;if(ai.server){$('engTxt').textContent='Motor: roteiro (IA indisponível: '+String(e&&e.message||'erro').slice(0,40)+')';$('engDot').style.background='#ffd27a';}}}
+ if(ai&&!aiOff){try{replies=await aiReply();if(ai.server)setEngine();}catch(e){replies=null;if(ai.server){$('engTxt').title='IA indisponível: '+String(e&&e.message||'erro').slice(0,40);$('engDot').style.background='#ffd27a';}}}
  if(!replies){replies=localReply(text);await new Promise(r=>setTimeout(r,Math.max(0,650+Math.min(900,text.length*12)-(Date.now()-t0))));}
  for(const r of replies){addMsg('in',r);}
  busy=false;renderLog(false);
