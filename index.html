@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SDR Landini demo</title>
+<meta name="claude:search" content="Demonstração de uma assistente virtual de pré-atendimento (SDR) para revendas de tratores, numa tela que imita uma conversa de WhatsApp. A pessoa conversa como um comprador, a assistente qualifica o lead com perguntas e, ao final, um painel de CRM mostra o cartão do lead com classificação quente, morno ou frio, pontuação e próximo passo para o vendedor.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a sales tool a dealer manager would open on the shop floor
+   IDEA a WhatsApp conversation on the left, the dealer's lead board on the right, filling in live
+   PICTURE the phone chat itself, with the lead card building beside it
+   COLOUR white ground, deep tractor blue as the brand field, WhatsApp beige wallpaper, red/amber/slate for hot/warm/cold
+   TYPE Archivo wide for titles, Archivo for everything else
+   LAYOUT laptop: blue header band, chat column 420px + CRM column; phone: tabs Conversa / CRM */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1622);--ink:light-dark(#121a24,#e8eef6);--mut:light-dark(#5a6878,#9fb0c3);--line:light-dark(#dde3ea,#26364a);--panel:light-dark(#f4f7fb,#142133);--blue:#0b4fa0;--blue2:light-dark(#0b4fa0,#5b9cf0);--wall:light-dark(#efeae2,#0b141a);--in:light-dark(#ffffff,#202c33);--out:light-dark(#d9fdd3,#005c4b);--hot:#d93025;--warm:#d98a00;--cold:#5f7a99;--ok:light-dark(#1e7d3c,#5fd38a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+header{background:var(--blue);color:#fff;padding:14px max(16px,3vw) 12px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:flex-end;justify-content:space-between}
+header h1{margin:0;font-stretch:118%;font-weight:800;font-size:clamp(22px,3vw,32px);line-height:1.05;letter-spacing:-.02em}
+header p{margin:2px 0 0;font-size:13px;opacity:.88;max-width:62ch}
+.engine{font-size:13px;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;background:#9fd7a8;display:inline-block}
+.tabs{display:none}
+main{flex:1;display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);grid-template-rows:minmax(0,1fr);min-height:0}
+.chat{display:flex;flex-direction:column;border-right:1px solid var(--line);min-height:0;background:var(--wall)}
+.wa-top{display:flex;align-items:center;gap:10px;padding:10px 14px;background:light-dark(#f0f2f5,#202c33);border-bottom:1px solid var(--line)}
+.av{width:40px;height:40px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-weight:800;font-stretch:120%;flex:none}
+.wa-top b{display:block;font-size:15px}
+.wa-top small{color:var(--mut);font-size:13px}
+.wa-top button{margin-left:auto}
+#log{flex:1;overflow-y:auto;padding:14px 12px 8px;display:flex;flex-direction:column;gap:6px;min-height:0}
+.msg{max-width:84%;padding:7px 10px 18px;border-radius:9px;position:relative;font-size:15px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 1px .5px rgba(0,0,0,.13)}
+.msg.in{background:var(--in);align-self:flex-start;border-top-left-radius:2px}
+.msg.out{background:var(--out);align-self:flex-end;border-top-right-radius:2px}
+.msg time{position:absolute;right:8px;bottom:3px;font-size:11px;color:var(--mut)}
+.sys{align-self:center;background:light-dark(#fff5c4,#2b3a40);color:var(--ink);font-size:13px;padding:5px 10px;border-radius:7px;text-align:center;max-width:92%}
+.typing{align-self:flex-start;background:var(--in);padding:9px 14px;border-radius:9px;font-size:13px;color:var(--mut)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;padding:0 10px 8px}
+.chip{border:1px solid var(--line);background:var(--in);color:var(--ink);border-radius:18px;padding:7px 12px;font:inherit;font-size:13px;cursor:pointer;min-height:36px}
+.chip:hover{border-color:var(--blue2)}
+form{display:flex;gap:8px;padding:8px 10px;background:light-dark(#f0f2f5,#202c33)}
+#txt{flex:1;border:1px solid var(--line);border-radius:22px;padding:10px 16px;font:inherit;font-size:16px;background:var(--in);color:var(--ink);min-height:44px}
+#txt:focus-visible,button:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
+.send{width:46px;height:46px;border-radius:50%;border:0;background:#00a884;color:#fff;cursor:pointer;flex:none;display:grid;place-items:center}
+.btn{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:8px 12px;font:inherit;font-size:13px;cursor:pointer;min-height:38px}
+.btn:hover{border-color:var(--blue2)}
+.btn.pri{background:var(--blue);color:#fff;border-color:var(--blue)}
+.crm{overflow-y:auto;padding:18px max(16px,2.4vw) 28px;display:flex;flex-direction:column;gap:18px;min-height:0}
+.crm h2{margin:0;font-size:20px;font-stretch:112%;letter-spacing:-.01em;line-height:1.15}
+.card{border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:16px}
+.lead-head{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+.badge{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:13px;padding:5px 10px;border-radius:20px;color:#fff;white-space:nowrap}
+.b-quente{background:var(--hot)}.b-morno{background:var(--warm)}.b-frio{background:var(--cold)}.b-and{background:light-dark(#8a96a3,#4a5868)}.b-pos{background:#6b4fa0}
+.score{font-size:clamp(34px,5vw,48px);font-weight:800;font-stretch:120%;line-height:1;color:var(--blue2)}
+.score small{font-size:14px;color:var(--mut);font-weight:500;font-stretch:100%}
+.grid2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;margin-top:14px}
+dl{margin:0;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:5px 14px;font-size:14px}
+dt{color:var(--mut)}dd{margin:0;font-weight:600}
+dd.empty{color:var(--mut);font-weight:400}
+.bars{display:flex;flex-direction:column;gap:7px;font-size:13px}
+.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 2.6em;gap:8px;align-items:center}
+.bar i{display:block;height:8px;border-radius:4px;background:var(--panel);overflow:hidden}
+.bar i b{display:block;height:100%;background:var(--blue2);border-radius:4px;transition:width .4s}
+.bar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.next{margin-top:14px;padding:12px 14px;border-radius:10px;background:var(--panel);font-size:14px}
+.next b{display:block;margin-bottom:2px}
+.handoff{margin-top:12px}
+.handoff pre{white-space:pre-wrap;font:13px/1.45 Archivo,system-ui,sans-serif;background:var(--panel);border-radius:10px;padding:12px;margin:8px 0 0;max-height:260px;overflow:auto}
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.col{background:var(--panel);border-radius:12px;padding:10px;min-height:120px}
+.col h3{margin:0 0 8px;font-size:14px;display:flex;justify-content:space-between;align-items:center}
+.col h3 span{color:var(--mut);font-weight:500}
+.lc{background:var(--bg);border:1px solid var(--line);border-left:4px solid var(--cold);border-radius:8px;padding:9px 10px;margin-bottom:8px;cursor:pointer;font-size:13px;display:block;width:100%;text-align:left;color:var(--ink);font-family:inherit}
+.lc:hover{border-color:var(--blue2)}
+.lc b{font-size:14px;display:block}
+.lc em{font-style:normal;color:var(--mut)}
+.lc.quente{border-left-color:var(--hot)}.lc.morno{border-left-color:var(--warm)}
+.note{font-size:13px;color:var(--mut)}
+details{border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+summary{cursor:pointer;font-weight:700;font-size:15px}
+details ul{padding-left:18px;margin:8px 0}
+details li{margin-bottom:4px;font-size:14px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font-size:13px;width:100%;margin-top:8px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n{white-space:nowrap}
+.prompt{white-space:pre-wrap;font:12.5px/1.5 ui-monospace,Menlo,monospace;background:var(--panel);padding:12px;border-radius:8px;max-height:340px;overflow:auto;margin-top:8px}
+@media(max-width:860px){
+ .tabs{display:flex;gap:0;background:var(--blue);padding:0 12px 8px}
+ .tabs button{flex:1;border:0;background:transparent;color:#fff;opacity:.75;font:inherit;font-weight:700;padding:10px;border-bottom:3px solid transparent;cursor:pointer;min-height:44px}
+ .tabs button[aria-selected=true]{opacity:1;border-bottom-color:#fff}
+ main{grid-template-columns:minmax(0,1fr)}
+ main[data-tab=conversa] .crm{display:none}
+ main[data-tab=crm] .chat{display:none}
+ .chat{border-right:0}
+ .board{grid-template-columns:minmax(0,1fr)}
+ .grid2{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){.bar i b{transition:none}}
+</style>
+</head>
+<body>
+<header>
+ <div>
+  <h1>SDR com IA para revendas Landini</h1>
+  <p>Demonstração da StartMed-IA. Não é um canal oficial da Landini nem da Argo Tractors. Converse como se fosse um comprador no WhatsApp.</p>
+ </div>
+ <div class="engine"><span class="dot" id="engDot"></span><span id="engTxt">Motor: roteiro de qualificação</span></div>
+</header>
+<nav class="tabs" role="tablist">
+ <button role="tab" id="tabC" aria-selected="true">Conversa</button>
+ <button role="tab" id="tabR" aria-selected="false">CRM do vendedor</button>
+</nav>
+<main id="main" data-tab="conversa">
+ <section class="chat" aria-label="Conversa">
+  <div class="wa-top">
+   <div class="av">L</div>
+   <div><b>Revenda Landini · Lídia</b><small id="status">assistente virtual · online</small></div>
+   <button class="btn" id="reset" type="button">Nova conversa</button>
+  </div>
+  <div id="log" aria-live="polite"></div>
+  <div class="chips" id="chips"></div>
+  <form id="f" autocomplete="off">
+   <input id="txt" placeholder="Mensagem" aria-label="Mensagem">
+   <button class="send" aria-label="Enviar"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg></button>
+  </form>
+ </section>
+ <section class="crm" aria-label="CRM">
+  <div class="card" id="leadCard"></div>
+  <div>
+   <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+    <h2>Funil da revenda</h2><span class="note" id="boardNote">Três leads de exemplo + os desta demonstração</span>
+   </div>
+   <div class="board" id="board"></div>
+  </div>
+  <details>
+   <summary>Como a Lídia foi treinada</summary>
+   <ul>
+    <li><b>Persona:</b> a Lídia é a assistente virtual da revenda. Conversa como gente do campo conversa no WhatsApp: abre perguntando como pode ajudar, deixa o cliente contar a história e só depois confirma os dados, um de cada vez ("deixa eu só confirmar uma coisa...").</li>
+    <li><b>Escuta antes de perguntar:</b> retoma o que o cliente disse antes da próxima pergunta e guarda o motivo da compra (trator velho, consumo, falta de força) para o consultor usar.</li>
+    <li><b>Situação antes do produto:</b> pergunta se ele já tem trator ou se seria o primeiro, e só depois indica um modelo, falando de benefício no dia a dia e não de ficha técnica.</li>
+    <li><b>Dados que vai juntando:</b> nome, cultura, cidade, área, situação atual, serviço principal, modelo, prazo, pagamento, usado na troca e quem decide. Prazo, pagamento e decisão ficam para o fim, quando já há confiança.</li>
+    <li><b>Limites:</b> não informa preço, estoque, prazo de entrega nem juros. Isso fica com o consultor, que recebe o pedido de proposta. Pós-venda (peças, assistência) vai para outra fila.</li>
+    <li><b>Classificação:</b> prazo até 30 pts, pagamento até 20, decisor até 15, modelo definido até 15, perfil da propriedade até 15, pediu atendente 5. Quente a partir de 70, morno de 40 a 69, frio abaixo de 40. Quem diz que só está pesquisando fica frio.</li>
+   </ul>
+   <div class="scroll"><table>
+    <thead><tr><th>Série</th><th>Potência</th><th>Indicada para</th></tr></thead>
+    <tbody id="catBody"></tbody>
+   </table></div>
+   <p class="note">Linha e potências conforme o site da Landini Brasil (landini-tractors.com/br/pt), lido em dez/2026. Revendas conforme o localizador público da Argo Tractors (55 pontos, sul, MS, MG e Norte).</p>
+   <details style="margin-top:8px"><summary>Ver o prompt completo da IA</summary><div class="prompt" id="promptBox"></div></details>
+  </details>
+  <p class="note">As conversas desta página ficam no seu navegador. Quando o motor de IA está ligado e você está conectado ao Claude, o lead finalizado também é salvo para o dono da demonstração ver no CRM.</p>
+ </section>
+</main>
+<script>
+{
+const CAT=[
+ {k:'serie2',short:'Série 2',pitch:'compacto, entra fácil entre as fileiras e é bem econômico',n:'Série 2',cv:'44 / 51 cv',cvMax:51,use:'Café, pomar, vinhedo, estufa e granja, propriedades pequenas',det:'Motor Yanmar 4 cil., transmissão Speed Four 16x16, levante de 1.200 kg. Versões 50GE plataformada e 60STD plataformada ou cabinada.'},
+ {k:'rex',short:'REX',pitch:'estreito, feito pra trabalhar na entrelinha, com cabine confortável e baixo consumo',n:'REX 80F / 90F / 100F',cv:'75 a 111 cv',cvMax:111,use:'Café, fruticultura, vinhedo, estufa, granja: trator estreito para entrelinhas',det:'Motor Perkins 4,4 L, transmissão semi-powershift 32x32 com reversor eletro-hidráulico, levante de 2.700 kg. Plataformado ou cabinado.'},
+ {k:'brutus',short:'Brutus',pitch:'fabricado aqui no Brasil, robusto e simples de manter, pau pra toda obra na propriedade',n:'Brutus 80 / 95 / 110',cv:'80 / 95 / 110 cv',cvMax:110,use:'Uso geral: pecuária, plantio, preparo de solo, pulverização e transporte',det:'Fabricado no Brasil, motor Perkins 4,4 L, transmissão 16x16 com super-redutor, levante de 5.080 kg. Plataformado (mecânico) ou cabinado (Power Shuttle). Tem código FINAME.'},
+ {k:'landforce',short:'Landforce',pitch:'forte pro tamanho, ágil nas manobras e tem opção com cabine e ar',n:'Landforce 120 / 130',cv:'112 / 122 cv',cvMax:122,use:'Médias propriedades, operações variadas, pecuária e grãos',det:'Fabricado no Brasil, motor FPT NEF 4,5 L, transmissão 16x16, TDP 540/1000, levante de 4.500 kg. Plataformado ou cabinado com ar.'},
+ {k:'lp125',short:'Landpower 125/135',pitch:'força de sobra pra lavoura média, com bom consumo',n:'Landpower 125 / 135',cv:'112 / 122 cv',cvMax:122,use:'Campo aberto em áreas médias',det:'Motor FPT 4,5 L, transmissões Techno ou T-Tronic.'},
+ {k:'lp145',short:'Landpower 145/175',pitch:'seis cilindros, muita força pra lavoura grande, e feito no Brasil',n:'Landpower 145 / 175',cv:'141 / 171 cv',cvMax:171,use:'Campo aberto: grãos, cana, preparo pesado e transporte',det:'Motor FPT NEF 6 cil. 6,7 L, transmissão Techno 36x36 ou T-Tronic 54x18, levante de 8.400 kg. Fabricado no Brasil.'},
+ {k:'s7',short:'Série 7',pitch:'o mais forte da linha, pra área grande e implemento pesado, com cabine bem confortável',n:'Série 7 Robo-Six',cv:'160 / 200 / 230 cv',cvMax:230,use:'Grandes áreas de grãos e cana, implementos pesados',det:'Motor FPT 6,7 L com Dual Power, transmissão Robo-Six 30x15, levante de 9.300 kg, cabine com 360° de visibilidade. Fabricado na Itália.'}
+];
+const DEALERS={PR:['Toledo','Londrina','São Miguel do Iguaçu','Cascavel','União da Vitória','São Mateus do Sul','Mallet','Lapa','Guarapuava','Ivaiporã','Castro','Ponta Grossa'],MS:['Ponta Porã','Jardim','São Gabriel do Oeste','Dourados','Maracaju','Nova Andradina','Naviraí','Bataguassu'],SC:['Aurora','Itaiópolis','Sombrio','Fraiburgo','São João do Oeste','São José do Cedro','Irineópolis','Papanduva','Canoinhas','Xanxerê'],RS:['Montenegro','Bom Jesus','Cruzeiro do Sul','Cachoeira do Sul','Bagé','Santa Rosa','Capivari do Sul','São José do Ouro','Carlos Barbosa','Caxias do Sul'],MG:['Leopoldina','Machado','Três Corações','São Gotardo','Capelinha','Uberlândia','Montes Claros'],PA:['Itaituba','Santarém'],TO:['Araguaína','Gurupi'],ES:['Linhares'],MT:['Matupá'],RR:['Boa Vista'],RO:['Ariquemes']};
+const NEAR={'foz do iguacu':['São Miguel do Iguaçu','PR'],'medianeira':['São Miguel do Iguaçu','PR'],'curitiba':['Lapa','PR'],'maringa':['Londrina','PR'],'campo grande':['São Gabriel do Oeste','MS'],'porto alegre':['Montenegro','RS'],'chapeco':['Xanxerê','SC'],'passo fundo':['São José do Ouro','RS'],'santa maria':['Cachoeira do Sul','RS'],'pelotas':['Bagé','RS'],'varginha':['Três Corações','MG'],'pouso alegre':['Machado','MG'],'patos de minas':['São Gotardo','MG'],'uberaba':['Uberlândia','MG'],'palmas':['Gurupi','TO'],'santa cruz do sul':['Cachoeira do Sul','RS'],'venancio aires':['Cruzeiro do Sul','RS'],'lajeado':['Cruzeiro do Sul','RS'],'joinville':['Canoinhas','SC'],'blumenau':['Aurora','SC'],'criciuma':['Sombrio','SC'],'londrina':['Londrina','PR']};
+const UFS='AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
+const norm=s=>(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const CITY={};for(const uf in DEALERS)for(const c of DEALERS[uf])CITY[norm(c)]=[c,uf];
+const NAMES={'foz do iguacu':'Foz do Iguaçu','medianeira':'Medianeira','curitiba':'Curitiba','maringa':'Maringá','campo grande':'Campo Grande','porto alegre':'Porto Alegre','chapeco':'Chapecó','passo fundo':'Passo Fundo','santa maria':'Santa Maria','pelotas':'Pelotas','varginha':'Varginha','pouso alegre':'Pouso Alegre','patos de minas':'Patos de Minas','uberaba':'Uberaba','palmas':'Palmas','santa cruz do sul':'Santa Cruz do Sul','venancio aires':'Venâncio Aires','lajeado':'Lajeado','joinville':'Joinville','blumenau':'Blumenau','criciuma':'Criciúma'};
+for(const k in NEAR)if(!CITY[k])CITY[k]=[NAMES[k]||k,NEAR[k][1]];
+const ORDER=['nome','cultura','cidade','area','situacao','operacao','interesse','prazo','pagamento','troca','decisor'];
+const LABEL={situacao:'Hoje tem trator',nome:'Nome',cidade:'Cidade',cultura:'Cultura',area:'Área',operacao:'Operações',interesse:'Interesse',prazo:'Prazo de compra',pagamento:'Pagamento',troca:'Usado na troca',decisor:'Quem decide'};
+const ESPECIAL=['Café','Fruticultura','Vinhedo','Hortifrúti / estufa','Granja'];
+const PROMPT=`Você é a Lídia, assistente virtual de pré-atendimento de uma revenda autorizada Landini no Brasil, conversando pelo WhatsApp. A Landini é uma marca italiana de tratores do grupo Argo Tractors, com fábrica em Contagem (MG) e revendas no Sul, MS, MG e Norte.
+
+SEU PAPEL
+Você não é uma vendedora apressada nem um formulário. É uma pessoa de confiança da revenda que conversa com o produtor, entende o que ele precisa e passa o atendimento para o consultor certo, com tudo anotado para ele não ter que repetir nada.
+
+COMO CONVERSAR (venda consultiva no agro)
+- Abra com uma pergunta aberta ("Me conta, como posso te ajudar?") e deixe o cliente falar. A primeira resposta dele vale ouro: guarde tudo o que vier nela.
+- Antes de cada pergunta, mostre que ouviu: retome em poucas palavras o que ele disse ("Café, que bacana!", "Imagino, trator parando na safra é dor de cabeça"). Conecte com o que ele falou antes de perguntar.
+- Uma pergunta por mensagem, curta e no tom de quem conversa no WhatsApp. Nada de lista de perguntas, nada de interrogatório.
+- Para dados objetivos, peça com leveza: "Deixa eu só confirmar uma coisa: de qual cidade você fala?".
+- Descubra a situação antes do produto: ele já tem trator ou seria o primeiro? Se tem, por que quer trocar? A dor (quebra, consumo, falta de força, desconforto) é o que o consultor vai usar.
+- Fale de benefício no dia a dia, não de ficha técnica: entra bem na entrelinha, economiza diesel, aguenta o serviço pesado, cabine confortável, assistência e peças perto. Só cite números (cv, transmissão, levante) se o cliente perguntar.
+- Chame pelo primeiro nome de vez em quando, sem exagero. Tom cordial, simples, sem gírias forçadas, sem "faz sentido".
+- Se o cliente fizer uma pergunta, responda primeiro e só depois volte ao que falta saber.
+- Se perguntarem se você é robô, diga com naturalidade que é a assistente virtual da revenda e que um consultor assume em seguida.
+
+O QUE PRECISA FICAR SABENDO AO LONGO DA CONVERSA (sem ordem rígida, pule o que já foi dito)
+nome · cultura principal · cidade e UF · área aproximada em hectares (alqueire paulista = 2,42 ha) · se já tem trator ou seria o primeiro (e o motivo da troca) · serviço principal do trator · modelo de interesse · prazo de compra · forma de pagamento · se dá usado na troca · se decide sozinho ou junto com alguém.
+Prazo, pagamento e decisão costumam vir no fim, quando já existe confiança. Pergunte como quem quer ajudar: "Pra quando você pensa em resolver isso? É só pra eu saber se o consultor já te procura agora".
+
+CATÁLOGO LANDINI NO BRASIL (site oficial, dez/2026)
+${CAT.map(c=>'- '+c.n+' ('+c.cv+'): '+c.use+'. Em linguagem de conversa: '+c.pitch+'. Ficha: '+c.det).join('\n')}
+Para indicar: culturas em linha (café, fruta, uva, estufa) até uns 15 ha → Série 2; acima → REX. Pecuária e uso geral → Brutus; áreas médias → Landforce. Grãos e cana: até 100 ha → Landforce ou Landpower 125; de 100 a 400 ha → Landpower 145/175; acima de 400 ha → Série 7. Indique um modelo (no máximo dois) e pergunte se ele quer que o consultor apresente.
+
+LIMITES
+- Nunca informe preço, desconto, estoque, prazo de entrega, taxa de juros ou aprovação de crédito. Diga que o consultor envia a proposta e a simulação.
+- Não invente nada fora do catálogo.
+- Peças, assistência e garantia são pós-venda: pegue nome e cidade e encaminhe (tipo "Pós-venda").
+- Se o cliente pedir para falar com uma pessoa, encerre com o que já tiver e encaminhe.
+
+ENCERRAMENTO
+Quando souber o essencial (ou o cliente pedir atendente), agradeça pelo nome, diga que o consultor da revenda da região vai chamar por este WhatsApp e marque finalizado = true.`;
+const OUT=`Responda SOMENTE com um JSON válido, sem texto fora dele, neste formato:
+{"resposta":"mensagem da Lídia","lead":{"nome":null,"cidade":null,"uf":null,"cultura":null,"area_ha":null,"situacao":null,"operacao":null,"interesse":null,"prazo":null,"pagamento":null,"troca":null,"decisor":null,"tipo":"Venda"},"pediu_humano":false,"finalizado":false,"observacao":"uma frase útil para o vendedor, incluindo o motivo da compra se ele contou"}
+Preencha no lead tudo o que já foi dito na conversa (mantenha o que já está no estado atual). situacao: "Já tem trator" ou "Primeiro trator". prazo: Imediato (até 30 dias) | 1 a 3 meses | 3 a 6 meses | Mais de 6 meses | Só pesquisando. pagamento: À vista | FINAME | Pronaf | Moderfrota | Consórcio | Financiamento (a definir) | A definir. troca: "Sim" ou "Não". decisor: "Sim" (decide sozinho) ou "Compartilhada". tipo: "Venda" ou "Pós-venda".`;
+
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hhmm=d=>new Date(d).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+const EX=[
+ {id:'ex1',ex:true,ts:Date.now()-3600e3*5,lead:{nome:'Rogério Bassani',cidade:'Cascavel',uf:'PR',cultura:'Grãos',area:380,operacao:'Plantio e preparo de solo',interesse:'Landpower 175',prazo:'1 a 3 meses',pagamento:'FINAME',troca:'Sim',decisor:'Sim',tipo:'Venda'},obs:'Quer cabinado, tem um trator antigo de 140 cv para a troca.'},
+ {id:'ex2',ex:true,ts:Date.now()-3600e3*26,lead:{nome:'Márcia Tonin',cidade:'Machado',uf:'MG',cultura:'Café',area:45,operacao:'Pulverização e roçada na entrelinha',interesse:'REX 90F',prazo:'3 a 6 meses',pagamento:'Pronaf',troca:'Não',decisor:'Compartilhada',tipo:'Venda'},obs:'Decide com o marido depois da colheita.'},
+ {id:'ex3',ex:true,ts:Date.now()-3600e3*50,lead:{nome:'João Pedro Kuhn',cidade:'Santa Rosa',uf:'RS',cultura:'Pecuária',area:60,operacao:'Silagem e transporte',interesse:'Indefinido',prazo:'Só pesquisando',pagamento:'A definir',troca:'Não',decisor:'Compartilhada',tipo:'Venda'},obs:'Está comparando marcas.'}
+];
+let saved=store.get('sdr_leads_v1',[]);
+let S,ai=null,aiOff=false,busy=false,selected='cur',ownerLeads=[];
+
+function newState(){return{id:'L'+Date.now(),ts:Date.now(),msgs:[],lead:{tipo:'Venda'},asked:{},tries:{},humano:false,done:false,obs:''}}
+
+function score(l,h){
+ const r={prazo:0,pagamento:0,decisor:0,interesse:0,perfil:0,atendente:h?5:0};
+ r.prazo={'Imediato (até 30 dias)':30,'1 a 3 meses':22,'3 a 6 meses':12,'Mais de 6 meses':4}[l.prazo]||0;
+ r.pagamento={'À vista':20,'FINAME':15,'Pronaf':15,'Moderfrota':15,'Consórcio':15,'Financiamento (a definir)':12,'A definir':4}[l.pagamento]||0;
+ r.decisor=l.decisor==='Sim'?15:l.decisor==='Compartilhada'?7:0;
+ r.interesse=l.interesse?(/indefin|nao inform/i.test(norm(l.interesse))?6:15):0;
+ r.perfil=(l.cultura&&l.area?10:l.cultura?5:0)+(l.operacao?5:0);
+ let t=Object.values(r).reduce((a,b)=>a+b,0);
+ if(l.prazo==='Só pesquisando')t=Math.min(t,39);
+ return{t,r};
+}
+function cls(l,h,done){
+ if(l.tipo==='Pós-venda')return['Pós-venda','pos'];
+ const t=score(l,h).t;
+ if(!done&&!l.prazo)return['Em qualificação','and'];
+ return t>=70?['Quente','quente']:t>=40?['Morno','morno']:['Frio','frio'];
+}
+function nextStep(c){return{quente:'Ligar em até 15 minutos e agendar visita ou demonstração na propriedade.',morno:'Contato em até 24 horas com proposta e simulação de financiamento.',frio:'Nutrir: enviar catálogo dos modelos indicados e retomar contato em 30 dias.',pos:'Encaminhar ao pós-venda (peças e assistência) da revenda.',and:'A Lídia ainda está conversando.'}[c]}
+function route(l){
+ const c=norm(l.cidade);
+ if(c&&NEAR[c])return'Revenda de '+NEAR[c][0]+'/'+NEAR[c][1];
+ if(l.uf&&DEALERS[l.uf]){const hit=DEALERS[l.uf].find(x=>norm(x)===c);return hit?'Revenda de '+hit+'/'+l.uf:'Rede '+l.uf+' (ex.: '+DEALERS[l.uf].slice(0,2).join(', ')+')';}
+ if(l.uf)return'Sem revenda listada em '+l.uf+': distribuidor regional';
+ return l.cidade?'Confirmar UF para direcionar':'';
+}
+function recommend(l){
+ const a=+l.area||0,c=l.cultura||'';
+ if(ESPECIAL.includes(c))return a&&a<15?['serie2','rex']:['rex','serie2'];
+ if(c==='Pecuária')return a&&a<80?['brutus','landforce']:['landforce','brutus'];
+ if(c==='Cana')return['lp145','s7'];
+ if(['Grãos','Arroz','Fumo','Silvicultura'].includes(c)){if(c==='Fumo')return['brutus','serie2'];if(a>400)return['s7','lp145'];if(a>=100)return['lp145','s7'];return['landforce','lp125'];}
+ return['brutus','landforce'];
+}
+const catBy=k=>CAT.find(c=>c.k===k);
+
+/* ---------- parsing for the local engine ---------- */
+function parse(text,L,step){
+ const t=norm(text),o=text;let got={};
+ // nome
+ if(!L.nome){let m=o.match(/(?:meu nome [ée]|me chamo|sou (?:o|a)|aqui [ée] (?:o|a)?|falo com (?:o|a)?)\s+([A-Za-zÀ-ÿ]+(?:\s+[A-Za-zÀ-ÿ]+)?)/i);
+  if(m)got.nome=m[1];else if(step==='nome'){const w=o.replace(/^(oi|ol[aá]|bom dia|boa tarde|boa noite)[,!.\s]*/i,'').replace(/^(pode me chamar de|me chama de|[ée] (o|a)|sou)\s+/i,'').replace(/[,.!?].*$/,'').trim();if(w&&w.split(/\s+/).length<=3&&!/\d/.test(w)&&!/^(oi|ola|tudo|vi|quero|preciso|tenho)/.test(norm(w)))got.nome=w,got._fb=1;}
+  if(got.nome)got.nome=got.nome.split(/\s+/).slice(0,2).map(x=>x[0].toUpperCase()+x.slice(1).toLowerCase()).filter(x=>!/^(De|Da|Do|E)$/.test(x)).join(' ');}
+ // cidade
+ if(!L.cidade){for(const k in CITY){if(new RegExp('\\b'+k+'\\b').test(t)){got.cidade=CITY[k][0];got.uf=CITY[k][1];break;}}
+  const um=o.match(/[\/\-,]\s*([A-Za-z]{2})\b/)||o.match(/\b([A-Z]{2})\b/);const uf=um&&UFS.includes(um[1].toUpperCase())?um[1].toUpperCase():null;
+  if(!got.cidade&&step==='cidade'){const c=o.replace(/^(sou de|moro em|fica em|em|de|aqui em|perto de)\s+/i,'').split(/[\/\-,.]/)[0].trim().replace(/\s+([A-Za-z]{2})$/,(x,u)=>UFS.includes(u.toUpperCase())?'':x);if(c&&c.length<40&&!/\d/.test(c))got.cidade=c.replace(/\b\w/g,m=>m.toUpperCase());}
+  if(uf&&(got.cidade||L.cidade))got.uf=got.uf||uf;}
+ else if(!L.uf){const um=o.match(/\b([A-Za-z]{2})\b/);if(um&&UFS.includes(um[1].toUpperCase())&&step==='cidade')got.uf=um[1].toUpperCase();}
+ // uf
+ if(step==='uf'&&!L.uf){const UFN={'parana':'PR','santa catarina':'SC','rio grande do sul':'RS','mato grosso do sul':'MS','mato grosso':'MT','minas':'MG','sao paulo':'SP','goias':'GO','bahia':'BA','para':'PA','tocantins':'TO','rondonia':'RO','roraima':'RR','espirito santo':'ES','rio de janeiro':'RJ'};const m=o.match(/\b([A-Za-z]{2})\b/);if(m&&UFS.includes(m[1].toUpperCase()))got.uf=m[1].toUpperCase();else for(const k in UFN)if(t.includes(k)){got.uf=UFN[k];break;}}
+ // cultura
+ if(!L.cultura){const C=[[/cafe/,'Café'],[/uva|vinh|viticult/,'Vinhedo'],[/laranj|citr|fruta|fruticult|maca\b|pomar|pessego|banana|manga/,'Fruticultura'],[/cana/,'Cana'],[/soja|milho|grao|graos|trigo|feijao|lavoura/,'Grãos'],[/arroz/,'Arroz'],[/gado|pecuar|leite|leiteir|pasto|corte|bovin/,'Pecuária'],[/horta|hortali|estufa|verdura/,'Hortifrúti / estufa'],[/aviar|granja|suin|frango/,'Granja'],[/fumo|tabaco/,'Fumo'],[/eucalipt|silvicult|pinus|floresta/,'Silvicultura']];
+  for(const[r,v]of C)if(r.test(t)){got.cultura=v;break;}}
+ // area
+ if(!L.area){let m=t.match(/(\d{1,3}(?:\.\d{3})+|\d+(?:[.,]\d+)?)\s*(ha\b|hectare|alqueire|alq\b)/);
+  if(m){let n=parseFloat(m[1].replace(/\.(?=\d{3}\b)/g,'').replace(',','.'));if(/alq/.test(m[2]))n=Math.round(n*2.42);got.area=Math.round(n);}
+  else if(step==='area'){const m2=t.match(/(\d+(?:[.,]\d+)?)/);if(m2)got.area=Math.round(parseFloat(m2[1].replace(',','.')));}}
+ // operacao
+ if(!L.operacao){const ops=[[/pulveriz/,'pulverização'],[/rocad|rocar/,'roçada'],[/plantio|plantar|plantadeira|semead/,'plantio'],[/preparo|grade|arado|subsol|gradagem/,'preparo de solo'],[/transport|carreta|reboque|frete/,'transporte'],[/silag|forrage/,'silagem'],[/adubo|calcari|distribui/,'distribuição de adubo'],[/colheit/,'apoio na colheita'],[/concha|carregad|pa carreg/,'pá carregadeira'],[/entrelinha/,'trabalho na entrelinha']];
+  const f=ops.filter(([r])=>r.test(t)).map(x=>x[1]);if(f.length)got.operacao=f.join(', ').replace(/^./,m=>m.toUpperCase());
+  else if(step==='operacao'&&t.length>2&&!/^(nao sei|sei la)/.test(t)&&!/quebr|velho|antigo|manutenc|gast|consum|parad/.test(t))got.operacao=o.trim().slice(0,80);}
+ // interesse
+ if(!L.interesse){let m=t.match(/serie\s?(2|7)|rex\s?\d*f?|brutus\s?\d*|landforce\s?\d*|landpower\s?\d*/);const cv=t.match(/(\d{2,3})\s*(cv|hp|cavalo)/);
+  if(m)got.interesse=m[0].replace(/\b\w/g,x=>x.toUpperCase()).replace('Serie','Série');else if(cv)got.interesse=cv[1]+' cv';
+  else if(step==='interesse'){if(/^(sim|quero|pode|claro|esse|gostei|bora|com certeza|o primeiro|primeiro|isso|show|ok|beleza)/.test(t)&&S.rec)got.interesse=catBy(S.rec[0]).n;else if(/segundo|outro|o \w+ tambem|os dois|ambos/.test(t)&&S.rec)got.interesse=/os dois|ambos/.test(t)?catBy(S.rec[0]).short+' ou '+catBy(S.rec[1]).short:catBy(S.rec[1]).n;else if(/nao sei|nenhum|ainda nao|indicar|voce que/.test(t))got.interesse='Indefinido (consultor indica)';}}
+ // prazo
+ if(!L.prazo){const P=[[/so (?:to |estou )?pesquis|so olhando|curios|sem pressa|so cotando|so conhecendo/,'Só pesquisando'],[/imediat|urgent|essa semana|esse mes|este mes|agora|o quanto antes|pra ja|semana que vem|proxim(a|o)s? dias/,'Imediato (até 30 dias)'],[/\b(1|2|3|um|dois|tres) mes|proximo mes|60 dias|90 dias/,'1 a 3 meses'],[/\b(4|5|6|quatro|cinco|seis) mes|semestre|safra|depois da colheita|meio do ano/,'3 a 6 meses'],[/ano que vem|proximo ano|12 meses|um ano|mais pra frente|final do ano que/,'Mais de 6 meses']];
+  for(const[r,v]of P)if(r.test(t)&&(step==='prazo'||r.source.length>0&&/mes|semana|ano|pesquis|imediat|urgent|safra|colheita|olhando/.test(t))){got.prazo=v;break;}}
+ // pagamento
+ if(!L.pagamento){const P=[[/a vista|avista|dinheiro/,'À vista'],[/finame|bndes/,'FINAME'],[/pronaf|mais alimentos/,'Pronaf'],[/moderfrota/,'Moderfrota'],[/consorcio/,'Consórcio'],[/financ|parcel|banco|cooperativa|sicredi|sicoob|credito/,'Financiamento (a definir)']];
+  for(const[r,v]of P)if(r.test(t)){got.pagamento=v;break;}
+  if(!got.pagamento&&step==='pagamento'&&/nao sei|ainda nao|depende|ver ainda|a definir/.test(t))got.pagamento='A definir';}
+ // troca
+ if(!L.troca){if(/(dar|na|pra|para) troca|tenho um (trator|usado)|meu trator (velho|antigo|usado)/.test(t))got.troca='Sim';else if(step==='troca'){if(/^(sim|s\b|tenho|claro|isso|pode)/.test(t))got.troca='Sim';else if(/^(nao|n\b|nenhum|sem)/.test(t))got.troca='Não';}}
+ // situacao e dor
+ if(!L.situacao){if(/primeiro trator|nao tenho trator|nunca tive|seria o primeiro|sera o primeiro|nao tenho nenhum/.test(t))got.situacao='Primeiro trator';else if(/ja tenho (um |dois )?trator|tenho (um|dois|uns|tres) trator|meu trator|trator (velho|antigo|usado)|trocar (o|meu)|substituir|renovar/.test(t))got.situacao='Já tem trator';else if(step==='situacao'){if(/^(sim|tenho|ja|temos|uhum)/.test(t))got.situacao='Já tem trator';else if(/^(nao|primeiro|seria o primeiro|nenhum)/.test(t))got.situacao='Primeiro trator';}}
+ if(!S.dorSeen&&/quebr|velho|antigo|manutencao|gasta|gasto|consumo|fraco|nao (da|aguenta)|pequeno demais|desconfort|cansativ|parad/.test(t)){got.dor=true;S.dorSeen=true;}
+ // decisor
+ if(!L.decisor&&step==='decisor'){if(/socio|pai|mae|irmao|esposa|marido|mulher|familia|conversar|ver com|filho|gerente|dono/.test(t)||/^nao/.test(t))got.decisor='Compartilhada';else if(/^(sim|s\b|eu|sou eu|so eu|claro|isso)/.test(t))got.decisor='Sim';}
+ if(got._fb&&(got.cultura||got.cidade||got.area||got.situacao||got.operacao||got.dor||got.prazo))delete got.nome;
+ if(got.nome&&got.cidade&&norm(got.nome)===norm(got.cidade))delete got.nome;
+ delete got._fb;
+ return got;
+}
+function nextField(L){
+ if(L.cidade&&!L.uf&&!S.ufAsked&&L.cidade!=='Não informado')return'uf';
+ if(L.situacao==='Primeiro trator'&&!L.troca)L.troca='Não';
+ const req=L.tipo==='Pós-venda'?['nome','cidade']:ORDER;return req.find(k=>!L[k]);
+}
+const first=L=>L.nome&&L.nome!=='Não informado'?L.nome.split(' ')[0]:'';
+function ack(got,L){
+ const a=[];const n=first(L);
+ if(got.nome)a.push(`Prazer, ${n}!`);
+ if(got.dor)a.push('Imagino. Trator parando ou gastando demais bem na hora do serviço é dor de cabeça na certa.');
+ else if(got.situacao==='Primeiro trator')a.push('Que legal, o primeiro trator é um passo e tanto.');
+ if(got.cultura)a.push({'Café':'Café, que bacana!','Fruticultura':'Fruta pede um trator que entre bem entre as fileiras, né.','Vinhedo':'Vinhedo pede um trator estreito e jeitoso.','Grãos':'Lavoura de grãos, legal.','Pecuária':'Pecuária, bacana.','Cana':'Cana exige trator parrudo.','Hortifrúti / estufa':'Horta e estufa pedem trator compacto.'}[got.cultura]||'Legal.');
+ if(got.area&&!got.cultura)a.push(got.area>300?'Bastante área, hein.':'Ótimo.');
+ if(got.cidade&&/^Revenda de/.test(route(L)))a.push('Que bom, temos revenda perto de você.');
+ if(got.prazo)a.push({'Imediato (até 30 dias)':'Então é pra já, vou dar prioridade.','Só pesquisando':'Tranquilo, pesquisar com calma é o certo.'}[got.prazo]||'Combinado.');
+ if(got.pagamento&&got.pagamento!=='A definir')a.push('Ótimo, o consultor já leva a simulação pronta.');
+ return a.slice(0,2).join(' ');
+}
+function ask(k,L){
+ if(k==='uf')S.ufAsked=true;
+ const n=first(L);
+ const Q={
+  nome:'Ah, e como posso te chamar?',
+  cultura:`Me conta um pouco da propriedade${n?', '+n:''}: o que vocês produzem aí?`,
+  cidade:'Deixa eu só confirmar uma coisa: de qual cidade você fala? Assim já vejo a revenda mais perto de você.',
+  uf:'E é de qual estado?',
+  area:'E mais ou menos de quantos hectares estamos falando?',
+  situacao:'Hoje vocês já têm algum trator aí ou seria o primeiro?',
+  operacao:'E no dia a dia, que serviço ele mais vai fazer?',
+  prazo:`E pra quando você pensa em resolver isso${n?', '+n:''}? Sem compromisso, é só pra eu saber se o consultor já te procura agora ou mais pra frente.`,
+  pagamento:'Já pensou em como ficaria o pagamento? Muita gente usa Pronaf ou FINAME, e o consultor faz a simulação pra você.',
+  troca:'E esse trator que você tem hoje, pensa em dar na troca?',
+  decisor:`Última coisinha${n?', '+n:''}: na hora de bater o martelo, é você mesmo ou decide junto com alguém, sócio ou família?`
+ };
+ if(k==='interesse'){
+  S.rec=recommend(L);const a=catBy(S.rec[0]),b=catBy(S.rec[1]);
+  return `Pelo que você me contou, acho que o ${a.short} pode te atender muito bem: ${a.pitch}.\n\nQuer que o consultor te apresente ele? Se preferir, tem também o ${b.short}.`;
+ }
+ return Q[k];
+}
+function retry(k,L){
+ const E={uf:'Qual o estado? Pode ser só a sigla, tipo PR.',nome:'Desculpe, acho que não peguei. Qual é o seu nome?',cidade:'Pode me falar só o nome da cidade?',cultura:'Qual a atividade principal aí? Café, grão, gado, fruta...',area:'Pode ser um número aproximado, tipo uns 50 hectares.',situacao:'Hoje já tem trator na propriedade ou seria o primeiro?',operacao:'Me fala uma ou duas tarefas que ele vai fazer mais, tipo pulverizar, roçar ou puxar carreta.',interesse:'Quer que o consultor te mostre esse modelo? Pode dizer sim, ou se prefere ver outro.',prazo:'Seria mais pra agora, pros próximos meses ou ainda está pesquisando?',pagamento:'Se ainda não pensou nisso, pode dizer "não sei" que tudo bem.',troca:'Pensa em dar ele na troca?',decisor:'É você quem decide ou decide junto com alguém?'};
+ return E[k];
+}
+function closing(L,h){
+ const n=first(L);const[c,k]=cls(L,h,true);const r=route(L);const rs=/^Revenda de/.test(r)?'da '+r.replace('Revenda','revenda'):'da revenda Landini da sua região';
+ if(L.tipo==='Pós-venda')return`Anotado${n?', '+n:''}. Já passei seu pedido para o pós-venda ${rs}. Eles te chamam por aqui pra resolver.`;
+ const when={quente:'ainda hoje',morno:'até amanhã',frio:'quando você quiser seguir'}[k];
+ const extra=k==='frio'?' Enquanto isso, se quiser, te mando por aqui o material dos modelos que conversamos.':' Ele já recebe tudo o que você me contou, então não precisa repetir nada.';
+ return`Obrigada pela conversa${n?', '+n:''}! Vou passar pro consultor ${rs}, e ele te chama aqui no WhatsApp ${when}.${extra}`;
+}
+function localReply(text){
+ const t=norm(text),L=S.lead;const out=[];
+ const step=S.step||'abertura';
+ if(/robo|\bia\b|inteligencia artificial|bot\b|e humana|e uma pessoa|e gente/.test(t))out.push('Sou a Lídia, assistente virtual da revenda. Faço esse primeiro papo e logo em seguida um consultor da equipe assume com você.');
+ if(/pec(a|as)\b|assistencia|garantia|revisao|conserto|defeito|mecanico/.test(t)&&!/troca|trocar|novo|comprar|outro trator/.test(t)){L.tipo='Pós-venda';S.obs='Pedido de pós-venda: '+text.slice(0,90);}
+ if(/atendente|falar com (alguem|uma pessoa|o vendedor|vendedor|humano|o consultor)|quero um vendedor|me liga|pode ligar/.test(t))S.humano=true;
+ const got=parse(text,L,step);Object.assign(L,got);
+ if(got.dor)S.obs=(S.obs?S.obs+' ':'')+'Motivo: '+text.slice(0,100);
+ if(/preco|valor|quanto custa|quanto sai|quanto ta|orcamento|cotacao/.test(t)){out.push('O valor depende da versão e da forma de pagamento, então quem te passa a proposta certinha é o consultor. Já deixei anotado que você quer proposta.');S.obs=(S.obs?S.obs+' ':'')+'Pediu proposta.';}
+ const mm=t.match(/serie\s?2|serie\s?7|rex|brutus|landforce|landpower/);
+ if(mm&&/\?|como e|fala (mais|sobre)|me conta|diferenca|potencia|bom/.test(t)){const key=/serie\s?2/.test(mm[0])?'serie2':/serie\s?7/.test(mm[0])?'s7':mm[0]==='landpower'?'lp145':mm[0];const c=catBy(key);if(c)out.push(`O ${c.short} é ${c.pitch}. Tem de ${c.cv}. O consultor te mostra os detalhes direitinho.`);}
+ if(L.tipo==='Pós-venda'&&!S.posAck){S.posAck=true;out.push('Entendi, é pra peça ou assistência. Vou te encaminhar direto pro pós-venda da revenda.');}
+ if(S.humano){S.done=true;out.push(closing(L,S.humano));return out;}
+ const k=nextField(L);
+ if(!k){S.done=true;const a=ack(got,L);out.push((a?a+' ':'')+closing(L,S.humano));return out;}
+ const nothing=!Object.keys(got).length;
+ if(step==='abertura'){
+  if(nothing&&/^(oi|ola|bom dia|boa tarde|boa noite|tudo bem|opa|e ai)\b/.test(t)&&t.length<30){out.push('Oi! Tudo bem por aqui também. Me conta, o que você está precisando?');return out;}
+  if(nothing&&!L.nome){const g2=parse(text,L,'nome');if(g2.nome&&text.trim().split(/\s+/).length<=3){L.nome=g2.nome;const k2=nextField(L);S.step=k2;S.asked[k2]=1;out.push(ack({nome:g2.nome},L)+' '+ask(k2,L));return out;}}
+  const a=ack(got,L);out.push((a||(/trator|comprar|preciso|quero|anuncio|interess/.test(t)?'Que bom que você procurou a gente!':'Entendi.'))+' '+ask(k,L));S.step=k;S.asked[k]=1;return out;
+ }
+ if(k===step&&nothing&&S.asked[k]){S.tries[k]=(S.tries[k]||0)+1;
+  if(S.tries[k]>=2){L[k]=k==='area'?'?':'Não informado';const k2=nextField(L);if(!k2){S.done=true;out.push(closing(L,S.humano));return out;}S.step=k2;S.asked[k2]=1;out.push('Sem problema, o consultor vê isso com você. '+ask(k2,L));return out;}
+  out.push(retry(k,L));return out;}
+ const a=ack(got,L);S.step=k;S.asked[k]=1;out.push((a?a+' ':'')+ask(k,L));return out;
+}
+
+/* ---------- Claude engine ---------- */
+async function aiReply(){
+ const tr=S.msgs.filter(m=>m.who!=='sys').map(m=>(m.who==='out'?'CLIENTE: ':'LÍDIA: ')+m.text).join('\n');
+ const cur={...S.lead,area_ha:S.lead.area??null};delete cur.area;
+ const input=`${PROMPT}\n\nESTADO ATUAL DO LEAD:\n${JSON.stringify(cur)}\n\nCONVERSA ATÉ AGORA:\n${tr}\n\n${OUT}`;
+ let v;
+ if(ai.server){const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({lead:cur,transcript:S.msgs.filter(m=>m.who!=='sys').slice(-40).map(m=>({who:m.who,text:m.text}))})});if(!r.ok)throw new Error('api '+r.status);const j=await r.json();const m=(j.text||'').match(/\{[\s\S]*\}/);v=JSON.parse(m[0]);}
+ else try{v=typeof ai.json==='function'?await ai.json(input,{cache:false,modelTier:'default'}):null;}catch(e){if(e&&e.code==='not_granted'){aiOff=true;setEngine();}throw e;}
+ if(!v&&!ai.server){const r=await ai(input,{cache:false,modelTier:'default'});const m=(r.text||'').match(/\{[\s\S]*\}/);v=JSON.parse(m[0]);}
+ if(!v||typeof v.resposta!=='string')throw new Error('formato');
+ const l=v.lead||{};const map={nome:l.nome,cidade:l.cidade,uf:l.uf&&String(l.uf).toUpperCase().slice(0,2),cultura:l.cultura,area:l.area_ha,situacao:l.situacao,operacao:l.operacao,interesse:l.interesse,prazo:l.prazo,pagamento:l.pagamento,troca:l.troca,decisor:l.decisor,tipo:l.tipo||S.lead.tipo};
+ for(const k in map)if(map[k]!==null&&map[k]!==undefined&&map[k]!=='')S.lead[k]=typeof map[k]==='string'?map[k].slice(0,90):map[k];
+ if(v.pediu_humano)S.humano=true;
+ if(v.observacao)S.obs=String(v.observacao).slice(0,200);
+ if(v.finalizado)S.done=true;
+ return[v.resposta.slice(0,900)];
+}
+
+/* ---------- UI ---------- */
+function addMsg(who,text){S.msgs.push({who,text,ts:Date.now()});renderLog();}
+function renderLog(typing){
+ const log=$('log');
+ log.innerHTML=S.msgs.map(m=>m.who==='sys'?`<div class="sys">${esc(m.text)}</div>`:`<div class="msg ${m.who}">${esc(m.text)}<time>${hhmm(m.ts)}${m.who==='out'?' ✓✓':''}</time></div>`).join('')+(typing?'<div class="typing">digitando…</div>':'');
+ log.scrollTop=log.scrollHeight;
+ $('status').textContent=typing?'digitando…':'assistente virtual · online';
+ $('chips').innerHTML=S.msgs.filter(m=>m.who==='out').length===0?['Oi, vi o anúncio de vocês','Meu trator tá velho, gastando demais com manutenção','Tenho um sítio de café em Machado/MG e quero um trator','Preciso de peça pro meu trator'].map(c=>`<button type="button" class="chip">${esc(c)}</button>`).join(''):'';
+}
+function leadRow(k,l){
+ let v=l[k];if(k==='cidade'&&l.cidade)v=l.cidade+(l.uf?'/'+l.uf:'');if(k==='area'&&v)v=v==='?'?'Não informado':Number(v).toLocaleString('pt-BR')+' ha';
+ return`<dt>${LABEL[k]}</dt><dd class="${v?'':'empty'}">${v?esc(v):'—'}</dd>`;
+}
+function renderCard(){
+ let rec=selected==='cur'?{lead:S.lead,humano:S.humano,done:S.done,obs:S.obs,ts:S.ts,live:true}:[...saved,...ownerLeads,...EX].find(x=>x.id===selected);
+ if(!rec){selected='cur';return renderCard();}
+ const l=rec.lead,sc=score(l,rec.humano),[cn,ck]=cls(l,rec.humano,rec.done!==false&&!rec.live||rec.done);
+ const parts=[['Prazo',sc.r.prazo,30],['Pagamento',sc.r.pagamento,20],['Decisor',sc.r.decisor,15],['Modelo',sc.r.interesse,15],['Perfil',sc.r.perfil,15],['Pediu atendente',sc.r.atendente,5]];
+ const r=route(l);const filled=ORDER.filter(k=>l[k]).length;
+ const msg=handoffText(rec);
+ $('leadCard').innerHTML=`<div class="lead-head"><div><h2>${esc(l.nome||'Novo lead')}${rec.ex?' <span class="note">(exemplo)</span>':''}</h2><div class="note">${rec.live?(rec.done?'Conversa encerrada · passado ao vendedor':'Ao vivo · '+filled+' de '+ORDER.length+' dados coletados'):'Recebido às '+hhmm(rec.ts)}${r?' · '+esc(r):''}</div></div>
+  <div style="display:flex;align-items:center;gap:14px"><span class="badge b-${ck}">${cn}</span><div class="score">${sc.t}<small> /100</small></div></div></div>
+  <div class="grid2"><dl>${ORDER.filter(k=>k!=='nome').map(k=>leadRow(k,l)).join('')}</dl>
+  <div><div class="bars">${parts.map(([n,v,m])=>`<div class="bar"><span>${n}</span><i><b style="width:${v/m*100}%"></b></i><span>${v}/${m}</span></div>`).join('')}</div>
+  <div class="next"><b>Próximo passo do vendedor</b>${esc(nextStep(ck))}</div>
+  ${rec.obs?`<p class="note" style="margin:10px 0 0">Observação: ${esc(rec.obs)}</p>`:''}</div></div>
+  ${(rec.done||!rec.live)?`<div class="handoff"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>Mensagem que o vendedor recebe</b><button class="btn" id="copyH" type="button">Copiar</button></div><pre>${esc(msg)}</pre></div>`:''}
+  ${selected!=='cur'?'<p style="margin:12px 0 0"><button class="btn" id="backCur" type="button">Voltar ao lead da conversa</button></p>':''}`;
+ const cb=$('copyH');if(cb)cb.onclick=()=>{navigator.clipboard?.writeText(msg).then(()=>{cb.textContent='Copiado'},()=>{cb.textContent='Selecione e copie'})};
+ const bc=$('backCur');if(bc)bc.onclick=()=>{selected='cur';renderAll();};
+}
+function handoffText(rec){
+ const l=rec.lead,[cn,ck]=cls(l,rec.humano,true),sc=score(l,rec.humano).t;
+ const a=l.area&&l.area!=='?'?Number(l.area).toLocaleString('pt-BR')+' ha':'área não informada';
+ return`Novo lead ${cn.toUpperCase()} (${sc}/100) · ${route(l)||'revenda a definir'}
+Cliente: ${l.nome||'—'} · ${l.cidade||'—'}${l.uf?'/'+l.uf:''}
+Propriedade: ${l.cultura||'—'}, ${a}
+Uso: ${l.operacao||'—'}
+Interesse: ${l.interesse||'—'}
+Prazo: ${l.prazo||'—'} · Pagamento: ${l.pagamento||'—'}
+Usado na troca: ${l.troca||'—'} · Decisão: ${l.decisor||'—'}${rec.humano?'\nPediu para falar com uma pessoa.':''}${rec.obs?'\nObs.: '+rec.obs:''}
+Próximo passo: ${nextStep(ck)}`;
+}
+function renderBoard(){
+ const all=[...(S.msgs.some(m=>m.who==='out')&&!S.done?[{id:'cur',lead:S.lead,humano:S.humano,ts:S.ts,live:true}]:[]),...saved,...ownerLeads,...EX];
+ const cols=[['quente','Quentes'],['morno','Mornos'],['frio','Frios e outros']];
+ $('board').innerHTML=cols.map(([k,t])=>{const items=all.filter(x=>{const c=cls(x.lead,x.humano,!x.live)[1];return k==='frio'?!['quente','morno'].includes(c):c===k;});
+  return`<div class="col"><h3>${t}<span>${items.length}</span></h3>${items.map(x=>{const l=x.lead,[cn,ck]=cls(l,x.humano,!x.live);return`<button type="button" class="lc ${ck}" data-id="${esc(x.id)}"><b>${esc(l.nome||'Novo lead')}${x.ex?' <em>· exemplo</em>':x.live?' <em>· ao vivo</em>':x.remote?' <em>· demonstração</em>':''}</b>${esc([l.cidade&&(l.cidade+(l.uf?'/'+l.uf:'')),l.cultura,l.interesse].filter(Boolean).join(' · ')||'em qualificação')}<br><em>${esc(cn)} · ${score(l,x.humano).t} pts · ${hhmm(x.ts)}</em></button>`}).join('')||'<p class="note">Nenhum ainda</p>'}</div>`;}).join('');
+ for(const b of document.querySelectorAll('.lc'))b.onclick=()=>{selected=b.dataset.id;renderCard();if(innerWidth<=860)setTab('crm');$('leadCard').scrollIntoView({block:'start'});};
+}
+function renderAll(){renderCard();renderBoard();}
+function setEngine(){const on=ai&&!aiOff;$('engTxt').textContent=on?'Motor: IA (Claude)':'Motor: roteiro de qualificação';$('engDot').style.background=on?'#9fd7a8':'#ffd27a';}
+function setTab(t){$('main').dataset.tab=t;$('tabC').setAttribute('aria-selected',t==='conversa');$('tabR').setAttribute('aria-selected',t==='crm');}
+
+async function send(text){
+ text=text.trim();if(!text||busy)return;
+ if(S.done){addMsg('sys','Este atendimento já foi passado ao vendedor. Toque em Nova conversa para simular outro lead.');return;}
+ addMsg('out',text);busy=true;renderLog(true);
+ let replies;const t0=Date.now();
+ if(ai&&!aiOff){try{replies=await aiReply();}catch(e){replies=null;}}
+ if(!replies){replies=localReply(text);await new Promise(r=>setTimeout(r,Math.max(0,650+Math.min(900,text.length*12)-(Date.now()-t0))));}
+ for(const r of replies){addMsg('in',r);}
+ busy=false;renderLog(false);
+ if(S.done)finish();
+ renderAll();
+}
+async function finish(){
+ addMsg('sys','Lead classificado e passado ao vendedor. Veja o cartão no CRM.');
+ const rec={id:S.id,ts:Date.now(),lead:{...S.lead},humano:S.humano,obs:S.obs};
+ saved=[rec,...saved.filter(x=>x.id!==S.id)].slice(0,30);store.set('sdr_leads_v1',saved);
+ try{const db=await window.claude?.use?.('db');const u=await window.claude?.use?.('user');const uid=u&&await u.id();if(db&&uid){const ref=db.doc('leads/'+uid);const sn=await ref.get();const prev=sn.exists&&Array.isArray(sn.data().items)?sn.data().items:[];await ref.set({items:[{...rec,lead:{...rec.lead,area:rec.lead.area??null}},...prev.filter(x=>x.id!==rec.id)].slice(0,20)});}}catch(e){}
+ renderAll();
+}
+function start(){
+ S=newState();selected='cur';
+ S.msgs.push({who:'in',ts:Date.now(),text:'Oi, tudo bem? Aqui é a Lídia, assistente virtual da revenda Landini.\n\nMe conta, como posso te ajudar?'});
+ S.step='abertura';renderLog();renderAll();
+}
+
+$('catBody').innerHTML=CAT.map(c=>`<tr><td><b>${esc(c.n)}</b></td><td class="n">${esc(c.cv)}</td><td>${esc(c.use)}</td></tr>`).join('');
+$('promptBox').textContent=PROMPT+'\n\n'+OUT;
+$('f').addEventListener('submit',e=>{e.preventDefault();const v=$('txt').value;$('txt').value='';send(v);});
+$('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)send(b.textContent);});
+$('reset').onclick=()=>start();
+$('tabC').onclick=()=>setTab('conversa');$('tabR').onclick=()=>setTab('crm');
+start();setEngine();
+(async()=>{
+ ai={server:true};setEngine();
+ try{const u=await window.claude?.use?.('user');const own=u?await u.isOwner():false;const db=await window.claude?.use?.('db');
+  if(own&&db){db.collection('leads').onSnapshot(sn=>{ownerLeads=sn.docs.flatMap(d=>{const v=d.data();return Array.isArray(v&&v.items)?v.items:[]}).map(x=>({...x,remote:true})).filter(x=>x&&x.lead&&!saved.some(y=>y.id===x.id)).sort((a,b)=>b.ts-a.ts);$('boardNote').textContent='Exemplos, seus testes e os leads salvos por quem usou o link';renderBoard();},()=>{});}
+ }catch(e){}
+})();
+}
+</script>
+</body>
+</html>
