@@ -398,7 +398,7 @@ async function aiReply(){
  const cur={...S.lead,area_ha:S.lead.area??null};delete cur.area;
  const input=`${PROMPT}\n\nESTADO ATUAL DO LEAD:\n${JSON.stringify(cur)}\n\nCONVERSA ATÉ AGORA:\n${tr}\n\n${OUT}`;
  let v;
- if(ai.server){const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({lead:cur,transcript:S.msgs.filter(m=>m.who!=='sys').slice(-40).map(m=>({who:m.who,text:m.text}))})});if(!r.ok)throw new Error('api '+r.status);const j=await r.json();const m=(j.text||'').match(/\{[\s\S]*\}/);v=JSON.parse(m[0]);}
+ if(ai.server){const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({lead:cur,transcript:S.msgs.filter(m=>m.who!=='sys').slice(-40).map(m=>({who:m.who,text:m.text}))})});if(!r.ok){let c='http '+r.status;try{const e=await r.json();c=(e.error||c)+(e.status?' '+e.status:'');}catch(_){}throw new Error(c);}const j=await r.json();const m=(j.text||'').match(/\{[\s\S]*\}/);v=JSON.parse(m[0]);}
  else try{v=typeof ai.json==='function'?await ai.json(input,{cache:false,modelTier:'default'}):null;}catch(e){if(e&&e.code==='not_granted'){aiOff=true;setEngine();}throw e;}
  if(!v&&!ai.server){const r=await ai(input,{cache:false,modelTier:'default'});const m=(r.text||'').match(/\{[\s\S]*\}/);v=JSON.parse(m[0]);}
  if(!v||typeof v.resposta!=='string')throw new Error('formato');
@@ -469,7 +469,7 @@ async function send(text){
  if(S.done){addMsg('sys','Este atendimento já foi passado ao vendedor. Toque em Nova conversa para simular outro lead.');return;}
  addMsg('out',text);busy=true;renderLog(true);
  let replies;const t0=Date.now();
- if(ai&&!aiOff){try{replies=await aiReply();}catch(e){replies=null;}}
+ if(ai&&!aiOff){try{replies=await aiReply();if(ai.server)setEngine();}catch(e){replies=null;if(ai.server){$('engTxt').textContent='Motor: roteiro (IA indisponível: '+String(e&&e.message||'erro').slice(0,40)+')';$('engDot').style.background='#ffd27a';}}}
  if(!replies){replies=localReply(text);await new Promise(r=>setTimeout(r,Math.max(0,650+Math.min(900,text.length*12)-(Date.now()-t0))));}
  for(const r of replies){addMsg('in',r);}
  busy=false;renderLog(false);

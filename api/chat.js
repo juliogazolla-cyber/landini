@@ -8,6 +8,10 @@ const MAX_MSGS = 40;
 const MAX_CHARS = 1000;
 
 export default async function handler(req, res) {
+  if (req.method === "GET" && "check" in (req.query || {})) {
+    res.status(200).json({ key: Boolean(process.env.ANTHROPIC_API_KEY) });
+    return;
+  }
   if (req.method !== "POST") {
     res.status(405).json({ error: "method_not_allowed" });
     return;
@@ -55,9 +59,9 @@ export default async function handler(req, res) {
     } else if (error instanceof Anthropic.RateLimitError) {
       res.status(429).json({ error: "rate_limited" });
     } else if (error instanceof Anthropic.APIError) {
-      res.status(502).json({ error: "api_error", status: error.status });
+      res.status(502).json({ error: "api_error", status: error.status, detail: String(error.message || "").slice(0, 300) });
     } else {
-      res.status(500).json({ error: "server_error" });
+      res.status(500).json({ error: "server_error", detail: String(error?.message || "").slice(0, 300) });
     }
   }
 }
