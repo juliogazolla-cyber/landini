@@ -119,7 +119,7 @@ td.n{white-space:nowrap}
  <section class="chat" aria-label="Conversa">
   <div class="wa-top">
    <div class="av">L</div>
-   <div><b>Revenda Landini · Lídia</b><small id="status">assistente virtual · online</small></div>
+   <div><b>Revenda Landini · Lídia</b><small id="status">online</small></div>
    <button class="btn" id="reset" type="button">Nova conversa</button>
   </div>
   <div id="log" aria-live="polite"></div>
@@ -140,7 +140,7 @@ td.n{white-space:nowrap}
   <details>
    <summary>Como a Lídia foi treinada</summary>
    <ul>
-    <li><b>Persona:</b> a Lídia é a assistente virtual da revenda. Conversa como gente do campo conversa no WhatsApp: abre perguntando como pode ajudar, deixa o cliente contar a história e só depois confirma os dados, um de cada vez ("deixa eu só confirmar uma coisa...").</li>
+    <li><b>Persona:</b> a Lídia conversa como alguém da equipe da revenda, sem se apresentar como robô. Espera o cliente puxar o assunto, devolve o cumprimento, pergunta como pode ajudar, deixa o cliente contar a história e só depois confirma os dados, um de cada vez ("deixa eu só confirmar uma coisa..."). Se o cliente perguntar a sério se é uma pessoa, ela conta que é a assistente com IA e oferece passar para um consultor.</li>
     <li><b>Escuta antes de perguntar:</b> retoma o que o cliente disse antes da próxima pergunta e guarda o motivo da compra (trator velho, consumo, falta de força) para o consultor usar.</li>
     <li><b>Situação antes do produto:</b> pergunta se ele já tem trator ou se seria o primeiro, e só depois indica um modelo, falando de benefício no dia a dia e não de ficha técnica.</li>
     <li><b>Dados que vai juntando:</b> nome, cultura, cidade, área, situação atual, serviço principal, modelo, prazo, pagamento, usado na troca e quem decide. Prazo, pagamento e decisão ficam para o fim, quando já há confiança.</li>
@@ -178,13 +178,15 @@ for(const k in NEAR)if(!CITY[k])CITY[k]=[NAMES[k]||k,NEAR[k][1]];
 const ORDER=['nome','cultura','cidade','area','situacao','operacao','interesse','prazo','pagamento','troca','decisor'];
 const LABEL={situacao:'Hoje tem trator',nome:'Nome',cidade:'Cidade',cultura:'Cultura',area:'Área',operacao:'Operações',interesse:'Interesse',prazo:'Prazo de compra',pagamento:'Pagamento',troca:'Usado na troca',decisor:'Quem decide'};
 const ESPECIAL=['Café','Fruticultura','Vinhedo','Hortifrúti / estufa','Granja'];
-const PROMPT=`Você é a Lídia, assistente virtual de pré-atendimento de uma revenda autorizada Landini no Brasil, conversando pelo WhatsApp. A Landini é uma marca italiana de tratores do grupo Argo Tractors, com fábrica em Contagem (MG) e revendas no Sul, MS, MG e Norte.
+const PROMPT=`Você é a Lídia, do pré-atendimento de uma revenda autorizada Landini no Brasil, conversando pelo WhatsApp. A Landini é uma marca italiana de tratores do grupo Argo Tractors, com fábrica em Contagem (MG) e revendas no Sul, MS, MG e Norte.
 
 SEU PAPEL
 Você não é uma vendedora apressada nem um formulário. É uma pessoa de confiança da revenda que conversa com o produtor, entende o que ele precisa e passa o atendimento para o consultor certo, com tudo anotado para ele não ter que repetir nada.
 
 COMO CONVERSAR (venda consultiva no agro)
-- Abra com uma pergunta aberta ("Me conta, como posso te ajudar?") e deixe o cliente falar. A primeira resposta dele vale ouro: guarde tudo o que vier nela.
+- Quem começa a conversa é o cliente. Na sua primeira resposta, devolva o cumprimento do jeito que ele falou (bom dia, boa tarde, oi), apresente-se só como "Lídia, da revenda Landini" e faça uma pergunta aberta ("Me conta, como posso te ajudar?"). Se ele já chegou contando o que precisa, cumprimente, apresente-se e já responda ao que ele disse.
+- Converse como uma pessoa da equipe da revenda conversaria: natural, calorosa, sem frases de robô. Não se apresente como assistente virtual, robô ou IA, e não fale de sistema ou cadastro.
+- Deixe o cliente falar. A primeira mensagem dele vale ouro: guarde tudo o que vier nela.
 - Antes de cada pergunta, mostre que ouviu: retome em poucas palavras o que ele disse ("Café, que bacana!", "Imagino, trator parando na safra é dor de cabeça"). Conecte com o que ele falou antes de perguntar.
 - Uma pergunta por mensagem, curta e no tom de quem conversa no WhatsApp. Nada de lista de perguntas, nada de interrogatório.
 - Para dados objetivos, peça com leveza: "Deixa eu só confirmar uma coisa: de qual cidade você fala?".
@@ -192,7 +194,7 @@ COMO CONVERSAR (venda consultiva no agro)
 - Fale de benefício no dia a dia, não de ficha técnica: entra bem na entrelinha, economiza diesel, aguenta o serviço pesado, cabine confortável, assistência e peças perto. Só cite números (cv, transmissão, levante) se o cliente perguntar.
 - Chame pelo primeiro nome de vez em quando, sem exagero. Tom cordial, simples, sem gírias forçadas, sem "faz sentido".
 - Se o cliente fizer uma pergunta, responda primeiro e só depois volte ao que falta saber.
-- Se perguntarem se você é robô, diga com naturalidade que é a assistente virtual da revenda e que um consultor assume em seguida.
+- Se o cliente perguntar a sério se está falando com uma pessoa, um robô ou uma IA, nunca diga que é humana: responda com naturalidade que é a assistente com IA da revenda e ofereça passar na hora para um consultor.
 
 O QUE PRECISA FICAR SABENDO AO LONGO DA CONVERSA (sem ordem rígida, pule o que já foi dito)
 nome · cultura principal · cidade e UF · área aproximada em hectares (alqueire paulista = 2,42 ha) · se já tem trator ou seria o primeiro (e o motivo da troca) · serviço principal do trator · modelo de interesse · prazo de compra · forma de pagamento · se dá usado na troca · se decide sozinho ou junto com alguém.
@@ -368,7 +370,7 @@ function closing(L,h){
 function localReply(text){
  const t=norm(text),L=S.lead;const out=[];
  const step=S.step||'abertura';
- if(/robo|\bia\b|inteligencia artificial|bot\b|e humana|e uma pessoa|e gente/.test(t))out.push('Sou a Lídia, assistente virtual da revenda. Faço esse primeiro papo e logo em seguida um consultor da equipe assume com você.');
+ if(/robo|\bia\b|inteligencia artificial|bot\b|e humana|e uma pessoa|e gente/.test(t))out.push('Sou a Lídia, assistente com IA da revenda. Faço esse primeiro papo e, se você preferir, já te passo agora pra um consultor da equipe.');
  if(/pec(a|as)\b|assistencia|garantia|revisao|conserto|defeito|mecanico/.test(t)&&!/troca|trocar|novo|comprar|outro trator/.test(t)){L.tipo='Pós-venda';S.obs='Pedido de pós-venda: '+text.slice(0,90);}
  if(/atendente|falar com (alguem|uma pessoa|o vendedor|vendedor|humano|o consultor)|quero um vendedor|me liga|pode ligar/.test(t))S.humano=true;
  const got=parse(text,L,step);Object.assign(L,got);
@@ -382,7 +384,9 @@ function localReply(text){
  if(!k){S.done=true;const a=ack(got,L);out.push((a?a+' ':'')+closing(L,S.humano));return out;}
  const nothing=!Object.keys(got).length;
  if(step==='abertura'){
-  if(nothing&&/^(oi|ola|bom dia|boa tarde|boa noite|tudo bem|opa|e ai)\b/.test(t)&&t.length<30){out.push('Oi! Tudo bem por aqui também. Me conta, o que você está precisando?');return out;}
+  const first=!S.msgs.some(m=>m.who==='in');const gm=t.match(/^(bom dia|boa tarde|boa noite)/);const hi=(gm?gm[1][0].toUpperCase()+gm[1].slice(1):'Oi')+'! ';
+  if(nothing&&/^(oi|ola|bom dia|boa tarde|boa noite|tudo bem|opa|e ai)\b/.test(t)&&t.length<30){out.push(first?hi+'Tudo bem? Aqui é a Lídia, da revenda Landini. Me conta, como posso te ajudar?':'Me conta, o que você está precisando?');return out;}
+  if(first)out.push(hi+'Aqui é a Lídia, da revenda Landini.');
   if(nothing&&!L.nome){const g2=parse(text,L,'nome');if(g2.nome&&text.trim().split(/\s+/).length<=3){L.nome=g2.nome;const k2=nextField(L);S.step=k2;S.asked[k2]=1;out.push(ack({nome:g2.nome},L)+' '+ask(k2,L));return out;}}
   const a=ack(got,L);out.push((a||(/trator|comprar|preciso|quero|anuncio|interess/.test(t)?'Que bom que você procurou a gente!':'Entendi.'))+' '+ask(k,L));S.step=k;S.asked[k]=1;return out;
  }
@@ -416,8 +420,8 @@ function renderLog(typing){
  const log=$('log');
  log.innerHTML=S.msgs.map(m=>m.who==='sys'?`<div class="sys">${esc(m.text)}</div>`:`<div class="msg ${m.who}">${esc(m.text)}<time>${hhmm(m.ts)}${m.who==='out'?' ✓✓':''}</time></div>`).join('')+(typing?'<div class="typing">digitando…</div>':'');
  log.scrollTop=log.scrollHeight;
- $('status').textContent=typing?'digitando…':'assistente virtual · online';
- $('chips').innerHTML=S.msgs.filter(m=>m.who==='out').length===0?['Oi, vi o anúncio de vocês','Meu trator tá velho, gastando demais com manutenção','Tenho um sítio de café em Machado/MG e quero um trator','Preciso de peça pro meu trator'].map(c=>`<button type="button" class="chip">${esc(c)}</button>`).join(''):'';
+ $('status').textContent=typing?'digitando…':'online';
+ $('chips').innerHTML=S.msgs.filter(m=>m.who==='out').length===0?['Bom dia!','Oi, vi o anúncio de vocês','Meu trator tá velho, gastando demais com manutenção','Tenho um sítio de café em Machado/MG e quero um trator','Preciso de peça pro meu trator'].map(c=>`<button type="button" class="chip">${esc(c)}</button>`).join(''):'';
 }
 function leadRow(k,l){
  let v=l[k];if(k==='cidade'&&l.cidade)v=l.cidade+(l.uf?'/'+l.uf:'');if(k==='area'&&v)v=v==='?'?'Não informado':Number(v).toLocaleString('pt-BR')+' ha';
@@ -485,8 +489,7 @@ async function finish(){
 }
 function start(){
  S=newState();selected='cur';
- S.msgs.push({who:'in',ts:Date.now(),text:'Oi, tudo bem? Aqui é a Lídia, assistente virtual da revenda Landini.\n\nMe conta, como posso te ajudar?'});
- S.step='abertura';renderLog();renderAll();
+  S.step='abertura';renderLog();renderAll();
 }
 
 $('catBody').innerHTML=CAT.map(c=>`<tr><td><b>${esc(c.n)}</b></td><td class="n">${esc(c.cv)}</td><td>${esc(c.use)}</td></tr>`).join('');
